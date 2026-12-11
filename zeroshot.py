@@ -1,3 +1,4 @@
+import argparse
 import torch
 from PIL import Image
 from transformers import AutoProcessor, AutoModel
@@ -7,23 +8,24 @@ import csv
 from datetime import datetime
 from name import text_prompts
 
-def load_model_and_processor():
+def load_model_and_processor(model_id="openai/clip-vit-base-patch32"):
     """모델과 프로세서를 로드합니다."""
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"사용 중인 디바이스: {device}")
     
-    model = AutoModel.from_pretrained("openai/clip-vit-base-patch32", torch_dtype=torch.bfloat16, attn_implementation="sdpa")
+    model = AutoModel.from_pretrained(model_id, torch_dtype=torch.bfloat16, attn_implementation="sdpa")
     model = model.to(device)
-    processor = AutoProcessor.from_pretrained("openai/clip-vit-base-patch32")
+    processor = AutoProcessor.from_pretrained(model_id)
     return model, processor, device
 
 def get_image_files(folder_path):
     """폴더별로 모든 파일을 찾습니다."""
     folder_files = {}
+    root_abs = os.path.abspath(folder_path)
     
     for root, dirs, files in os.walk(folder_path):
-        folder_name = os.path.basename(root)
-        if folder_name != "farm_insects":  # 루트 폴더 제외
+        if os.path.abspath(root) != root_abs:  # 루트 폴더 제외
+            folder_name = os.path.basename(root)
             folder_files[folder_name] = []
             for file in files:
                 folder_files[folder_name].append(os.path.join(root, file))
@@ -83,7 +85,7 @@ def extract_class_from_label(label):
             return class_part
     return label
 
-def save_results(class_results, total_correct, total_files, overall_accuracy):
+def save_results(class_results, total_correct, total_files, overall_accuracy, results_dir="results"):
     """결과를 다양한 형식으로 저장합니다."""
     timestamp = datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
     
@@ -95,7 +97,6 @@ def save_results(class_results, total_correct, total_files, overall_accuracy):
     overall_avg_confidence = sum(all_confidences) / len(all_confidences) if all_confidences else 0
     
     # 결과 저장 폴더 생성
-    results_dir = f"results"
     os.makedirs(results_dir, exist_ok=True)
     print(f"📁 결과 저장 폴더 생성: {results_dir}")
     
@@ -205,12 +206,17 @@ def save_results(class_results, total_correct, total_files, overall_accuracy):
     print(f"\n💾 모든 결과 파일이 '{results_dir}' 폴더에 저장되었습니다!")
 
 if __name__ == "__main__":
-    # 폴더 경로 설정
-    folder_path = "/home/shinds/my_document/pest/farm_insects"
+    parser = argparse.ArgumentParser(description="Zero-shot agricultural pest classification with CLIP")
+    parser.add_argument("--data-dir", type=str, default="data/farm_insects", help="Root directory containing per-class image folders")
+    parser.add_argument("--out-dir", type=str, default="results", help="Directory to save JSON/CSV/text outputs")
+    parser.add_argument("--model-id", type=str, default="openai/clip-vit-base-patch32", help="Hugging Face CLIP model ID")
+    args = parser.parse_args()
+
+    folder_path = args.data_dir
     
     # 모델과 프로세서 로드 (한 번만)
     print("모델과 프로세서를 로드하는 중...")
-    model, processor, device = load_model_and_processor()
+    model, processor, device = load_model_and_processor(args.model_id)
     
     # 폴더별 이미지 파일들 찾기
     print("이미지 파일들을 찾는 중...")
@@ -332,4 +338,4 @@ if __name__ == "__main__":
     print("\n모든 이미지 처리 완료!")
     
     # 결과 저장
-    save_results(class_results, total_correct, total_files, overall_accuracy)
+    save_results(class_results, total_correct, total_files, overall_accuracy, results_dir=args.out_dir)
