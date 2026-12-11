@@ -1,6 +1,6 @@
 # `DL_models/`
 
-Supervised fine-tuning Jupyter notebooks (`timm`, 80/20 train–validation split) used as baselines against CLIP zero-shot classification on the 15-class agricultural pest dataset.
+Supervised fine-tuning Jupyter notebooks (`timm`, `ImageFolder` over 1,579 non-GIF images with an 80/20 split: 1,263 train / 316 val) used as baselines against CLIP zero-shot classification on the 15-class agricultural pest dataset.
 
 | Notebook | Backbone | Epochs | Best Val Acc | Val Acc @ Min Val Loss |
 |---|---|---:|---:|---:|

@@ -17,11 +17,13 @@ Zero-shot vs. supervised benchmark for 15-class agricultural pest classification
 
 | Model | Paradigm | Evaluation Scope | Top-1 Accuracy |
 |---|---|---|---:|
-| **CLIP ViT-B/32** (`openai/clip-vit-base-patch32`) | Zero-shot (57 life-stage prompts) | Full dataset (`1,591` images) | **56.9%** (`906/1,591`) |
-| **MobileNetV3-Small-100** | Supervised fine-tuning (42 epochs) | Validation split (80/20) | 62.34% *(60.76% @ min loss)* |
-| **EfficientNet-B0** | Supervised fine-tuning (52 epochs) | Validation split (80/20) | 68.35% *(66.14% @ min loss)* |
-| **ResNet-50** | Supervised fine-tuning (100 epochs) | Validation split (80/20) | 72.47% *(70.57% @ min loss)* |
-| **EfficientViT-B0** | Supervised fine-tuning (70 epochs) | Validation split (80/20) | **74.05%** *(74.05% @ min loss)* |
+| **CLIP ViT-B/32** (`openai/clip-vit-base-patch32`) | Zero-shot (57 life-stage prompts) | Full dataset (`1,591` images) | **56.95%** (`906/1,591`) |
+| **MobileNetV3-Small-100** | Supervised fine-tuning (42 epochs) | Val split (`n = 316` / `1,579`)* | 62.34% *(60.76% @ min loss)* |
+| **EfficientNet-B0** | Supervised fine-tuning (52 epochs) | Val split (`n = 316` / `1,579`)* | 68.35% *(66.14% @ min loss)* |
+| **ResNet-50** | Supervised fine-tuning (100 epochs) | Val split (`n = 316` / `1,579`)* | 72.47% *(70.57% @ min loss)* |
+| **EfficientViT-B0** | Supervised fine-tuning (70 epochs) | Val split (`n = 316` / `1,579`)* | **74.05%** *(74.05% @ min loss)* |
+
+*\*Note: `torchvision.datasets.ImageFolder` excludes 12 `.gif` files from the 1,591-image dataset, leaving 1,579 images (80/20 split: 1,263 train / 316 val). On the same 1,579 non-GIF images, CLIP zero-shot accuracy is 57.00% (`900/1,579`).*
 
 <p align="center">
   <img src="assets/zeroshot_vs_supervised.png" width="82%" alt="Zero-shot CLIP vs supervised fine-tuned models"/>

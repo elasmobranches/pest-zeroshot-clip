@@ -8,27 +8,35 @@ import csv
 from datetime import datetime
 from name import text_prompts
 
+IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".gif"}
+
+
 def load_model_and_processor(model_id="openai/clip-vit-base-patch32"):
     """모델과 프로세서를 로드합니다."""
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"사용 중인 디바이스: {device}")
-    
-    model = AutoModel.from_pretrained(model_id, torch_dtype=torch.bfloat16, attn_implementation="sdpa")
+    dtype = torch.bfloat16 if device.type == "cuda" else torch.float32
+    model = AutoModel.from_pretrained(model_id, torch_dtype=dtype, attn_implementation="sdpa")
     model = model.to(device)
     processor = AutoProcessor.from_pretrained(model_id)
     return model, processor, device
 
+
 def get_image_files(folder_path):
-    """폴더별로 모든 파일을 찾습니다."""
+    """클래스별 하위 폴더에서 이미지 파일을 수집합니다."""
+    if not os.path.isdir(folder_path):
+        raise FileNotFoundError(f"Dataset directory not found: {folder_path}")
+
     folder_files = {}
-    root_abs = os.path.abspath(folder_path)
-    
-    for root, dirs, files in os.walk(folder_path):
-        if os.path.abspath(root) != root_abs:  # 루트 폴더 제외
-            folder_name = os.path.basename(root)
-            folder_files[folder_name] = []
-            for file in files:
-                folder_files[folder_name].append(os.path.join(root, file))
+    for entry in sorted(os.scandir(folder_path), key=lambda e: e.name):
+        if not entry.is_dir() or entry.name.startswith("."):
+            continue
+        files = []
+        for f in os.scandir(entry.path):
+            if f.is_file() and not f.name.startswith(".") and os.path.splitext(f.name)[1].lower() in IMAGE_EXTS:
+                files.append(f.path)
+        if files:
+            folder_files[entry.name] = files
     
     # 각 폴더 내 파일들을 자연스러운 숫자 순서로 정렬
     def natural_sort_key(filepath):
@@ -44,8 +52,8 @@ def get_image_files(folder_path):
 def classify_image(image_path, model, processor, text_prompts, device):
     """이미지를 분류합니다."""
     try:
-        # 이미지 로드
-        image = Image.open(image_path)
+        # 이미지 로드 (팔레트/RGBA 이미지 안전 변환)
+        image = Image.open(image_path).convert("RGB")
         
         # 텍스트와 이미지 처리
         inputs = processor(text=text_prompts, images=image, return_tensors="pt", padding=True)
@@ -179,8 +187,8 @@ def save_results(class_results, total_correct, total_files, overall_accuracy, re
     
     print(f"📝 텍스트 요약을 {text_filename}에 저장했습니다.")
     
-    # 5. README 파일 생성
-    readme_filename = os.path.join(results_dir, "README.md")
+    # 5. 마크다운 요약 파일 생성 (커밋된 영문 results/README.md를 덮어쓰지 않음)
+    readme_filename = os.path.join(results_dir, "summary_report.md")
     with open(readme_filename, 'w', encoding='utf-8') as f:
         f.write("# 제로샷 분류 결과\n\n")
         f.write(f"**실행 시간**: {timestamp}\n\n")
@@ -310,14 +318,14 @@ if __name__ == "__main__":
         
         print("   예측 결과 분포:")
         for label, count in sorted(label_counts.items(), key=lambda x: x[1], reverse=True):
-            percentage = (count / len(results)) * 100
+            percentage = (count / len(results)) * 100 if results else 0
             # 실제 클래스와 일치하는지 표시
-            is_match = label.lower() == class_name.lower()
+            is_match = (label.lower() == class_name.lower()) if label else False
             match_indicator = "✅" if is_match else "❌"
             print(f"     {match_indicator} {label}: {count}개 ({percentage:.1f}%)")
         
         # 평균 신뢰도
-        avg_confidence = sum(r['confidence'] for r in results) / len(results)
+        avg_confidence = (sum(r['confidence'] for r in results) / len(results)) if results else 0.0
         print(f"   평균 신뢰도: {avg_confidence:.3f}")
     
     # 전체 정확도
