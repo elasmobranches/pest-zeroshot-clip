@@ -9,6 +9,19 @@
 
 15종 농작물 해충 데이터셋(1,591장)을 대상으로 **OpenAI CLIP(`ViT-B/32`) 생명주기 프롬프트 기반 제로샷 분류**와 **4종 지도학습 모델(`EfficientViT-B0`, `ResNet-50`, `EfficientNet-B0`, `MobileNetV3-Small`)**의 성능을 비교·분석한 프로젝트입니다.
 
+## 파이프라인 개요
+
+```mermaid
+flowchart LR
+    D["해충 이미지<br/>15종, n = 1,591"] --> Z["CLIP ViT-B/32<br/>이미지 인코더"]
+    P["생명주기 프롬프트 (name.py)<br/>14곤충 x 4단계 + 감귤궤양병 = 57개"] --> T["CLIP ViT-B/32<br/>텍스트 인코더"]
+    Z --> M["코사인 유사도<br/>57-way Argmax"]
+    T --> M
+    M --> R["단계 접두어 제거<br/>15클래스 제로샷 (56.95%)"]
+    D --> S["ImageFolder 80/20 분할<br/>비-GIF 1,579장, val n = 316"]
+    S --> B["지도학습 파인튜닝<br/>EfficientViT-B0 (74.05%) · ResNet-50 · EfficientNet-B0 · MobileNetV3"]
+```
+
 ---
 
 ## 핵심 결과

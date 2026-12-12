@@ -9,6 +9,19 @@
 
 Zero-shot vs. supervised benchmark for 15-class agricultural pest classification (1,591 images), evaluating **OpenAI CLIP (`ViT-B/32`)** with life-stage text prompts (`adult`, `larva`, `pupa`, `egg`) against four fine-tuned CNN/ViT baselines (`EfficientViT-B0`, `ResNet-50`, `EfficientNet-B0`, `MobileNetV3-Small`).
 
+## Pipeline Overview
+
+```mermaid
+flowchart LR
+    D["Pest Images<br/>15 classes, n = 1,591"] --> Z["CLIP ViT-B/32<br/>Image Encoder"]
+    P["Life-Stage Prompts (name.py)<br/>14 insects x 4 stages + Citrus Canker = 57"] --> T["CLIP ViT-B/32<br/>Text Encoder"]
+    Z --> M["Cosine Similarity<br/>57-way Argmax"]
+    T --> M
+    M --> R["Strip Stage Prefix<br/>15-Class Zero-Shot (56.95%)"]
+    D --> S["ImageFolder 80/20 Split<br/>1,579 non-GIF, val n = 316"]
+    S --> B["Fine-Tuned CNN / ViT<br/>EfficientViT-B0 (74.05%) · ResNet-50 · EfficientNet-B0 · MobileNetV3"]
+```
+
 ---
 
 ## Key Results
